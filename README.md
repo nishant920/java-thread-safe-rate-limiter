@@ -56,3 +56,34 @@ A Sliding Window Log stores the exact timestamps of **allowed** requests in a FI
 Because multiple threads call `allowRequest()` simultaneously, the sequence **"evict expired timestamps → check size → append timestamp"** is a compound check-then-act operation. Without synchronization, two threads could both see `size == N - 1` and both return `true`, exceeding `N`.
 
 We guard the queue with a `ReentrantLock` so the entire check-and-update executes atomically.
+
+---
+
+## 4. Complexity
+
+- **Time Complexity:** `O(1)` amortized per `allowRequest()` call (each allowed timestamp is added once and evicted at most once; worst-case `O(N)` on a single call if all `N` previous entries expire at once).
+- **Space Complexity:** `O(N)` — the `ArrayDeque` holds at most `N` timestamps because rejected requests are never stored.
+
+---
+
+## 5. Project Structure & How to Run
+
+```text
+src/
+├── RateLimiter.java   # Thread-safe Sliding Window Log rate limiter
+└── Main.java          # Single-threaded & 20-thread concurrency verification
+```
+
+### Run from IntelliJ
+Open `src/Main.java` and click the **Run ▶** button next to `main`.
+
+### Run from Terminal
+```bash
+javac -d out src/RateLimiter.java src/Main.java
+java -cp out Main
+```
+
+`Main.java` verifies:
+1. **Single-threaded:** With `N = 3`, the first 3 calls return `true`, the next 2 return `false`, and after waiting `1.05s` the next call returns `true`.
+2. **Multi-threaded:** 20 threads fire simultaneously (coordinated with `CountDownLatch`) against a shared `RateLimiter(5)`—only **5** calls are allowed and **15** are rejected.
+
