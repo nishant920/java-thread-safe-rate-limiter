@@ -20,10 +20,6 @@ When I first read the problem statement, I had a few questions about what was ac
    - **My initial understanding:** One global rate limiter should be shared across every external sales channel.
    - **What I understood:** All threads making requests to the same channel must use the same `RateLimiter` instance. If each thread had its own limiter, each could allow up to `N` requests, defeating the shared limit. In a system that communicates with multiple channels, a separate shared limiter could be maintained for each channel.
 
-### Real-Life Analogy
-
-Imagine 20 employees (threads) who need to call one supplier (external API). The supplier allows at most 5 calls per second. Instead of letting every employee call independently, the company uses one shared gatekeeper (`RateLimiter`). Before making a call, each employee asks the gatekeeper `allowRequest()`. The gatekeeper allows the call only if fewer than 5 accepted calls are still within the last one-second window.
-
 ---
 
 ## 2. Fixed Window vs. Sliding Window Log
@@ -78,29 +74,3 @@ In `Main.java` (the multi-threaded test), I also used:
 
 - **Time complexity:** `O(1)` amortized per `allowRequest()` call. Each accepted timestamp is added once and removed at most once. A single call can take `O(N)` time if it removes `N` expired timestamps.
 - **Space complexity:** `O(N)`, because the queue stores at most `N` accepted timestamps.
-
----
-
-## 5. Project Structure and How to Run
-
-```text
-src/
-├── RateLimiter.java   # Thread-safe Sliding Window Log rate limiter
-└── Main.java          # Single-threaded and multi-threaded tests
-```
-
-### Run from IntelliJ
-
-Open `src/Main.java` and click the **Run ▶** button next to `main`.
-
-### Run from Terminal
-
-```bash
-javac -d out src/RateLimiter.java src/Main.java
-java -cp out Main
-```
-
-### What the tests check
-
-1. **Single-threaded test:** With `N = 3`, the first 3 quick calls should return `true`, the next 2 should return `false`, and a call made after waiting 1.05 seconds should return `true`.
-2. **Multi-threaded test:** 20 worker threads use the same `RateLimiter(5)` instance. A `CountDownLatch` releases the workers together. If all 20 calls occur within the same rolling one-second window, 5 should be allowed and the remaining 15 rejected. The latch coordinates their start, but does not guarantee that every call executes at the exact same instant.
